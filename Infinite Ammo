@@ -1,0 +1,92 @@
+loadstring(game:HttpGet("https://rawscripts.net/raw/Universal-Script-Stillwater-camlock-46979"))()
+
+local player = game.Players.LocalPlayer
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UIS = game:GetService("UserInputService")
+local camera = workspace.CurrentCamera
+
+local screenGui = Instance.new("ScreenGui", player.PlayerGui)
+screenGui.ResetOnSpawn = false
+
+local button = Instance.new("TextButton")
+button.Size = UDim2.new(0, 200, 0, 50)
+button.Position = UDim2.new(0.5, -100, 0.5, -25)
+button.Text = "Auto Fire"
+button.Font = Enum.Font.GothamBold
+button.TextSize = 20
+button.TextColor3 = Color3.fromRGB(255, 255, 255)
+button.Parent = screenGui
+
+local gradient = Instance.new("UIGradient")
+gradient.Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 0))
+}
+gradient.Parent = button
+
+task.spawn(function()
+	while true do
+		for i = 0, 360 do
+			gradient.Rotation = i
+			task.wait(0.02)
+		end
+	end
+end)
+
+local dragging, dragInput, dragStart, startPos
+local function update(input)
+	local delta = input.Position - dragStart
+	button.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+button.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = button.Position
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+button.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		dragInput = input
+	end
+end)
+UIS.InputChanged:Connect(function(input)
+	if input == dragInput and dragging then
+		update(input)
+	end
+end)
+
+local holding = false
+button.MouseButton1Down:Connect(function()
+	holding = true
+	while holding do
+		local tool = player.Character and player.Character:FindFirstChildOfClass("Tool")
+		if tool then
+			local modulePath = ReplicatedStorage.Modules.Guns:FindFirstChild(tool.Name)
+			if modulePath then
+				local gunModule = require(modulePath)
+				local origin = camera.CFrame.Position
+				local direction = (camera.CFrame.LookVector * 500) + origin
+				local args = {
+					velocity = 2000,
+					bullet = ReplicatedStorage.Models.Bullets.Default,
+					origin = origin,
+					direction = direction
+				}
+				gunModule.fire(tool, args)
+			end
+		end
+		task.wait(0.05)
+	end
+end)
+button.MouseButton1Up:Connect(function()
+	holding = false
+end)
+button.MouseLeave:Connect(function()
+	holding = false
+end)
